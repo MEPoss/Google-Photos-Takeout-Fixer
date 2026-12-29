@@ -50,7 +50,25 @@ def resolve_timezone(lat, lng, fallback_tz: str = "UTC") -> ZoneInfo:
     except (ZoneInfoNotFoundError, ValueError):
         return ZoneInfo("UTC")
 
-MEDIA_EXTENSIONS = {".jpg", ".jpeg", ".png", ".heic", ".mp4", ".mov", ".gif"}
+# Formati raw delle fotocamere e TIFF: qui i tag EXIF fanno parte della
+# struttura che descrive l'immagine, quindi non vanno mai eliminati in blocco
+# (vedi run_exiftool).
+RAW_EXTENSIONS = {
+    ".dng", ".raw", ".cr2", ".cr3", ".crw", ".nef", ".nrw", ".arw", ".srf", ".sr2",
+    ".orf", ".rw2", ".raf", ".pef", ".srw", ".tif", ".tiff",
+}
+# Alcuni formati (es. avi, mkv, wmv, bmp) non sono scrivibili da exiftool: i
+# file vengono comunque copiati nella cartella giusta e segnalati tra gli errori.
+MEDIA_EXTENSIONS = RAW_EXTENSIONS | {
+    ".jpg", ".jpeg", ".jfif", ".png", ".heic", ".heif", ".avif", ".webp", ".gif",
+    ".bmp", ".ico", ".jxl",
+    ".mp4", ".mov", ".m4v", ".3gp", ".3g2", ".avi", ".divx", ".mkv", ".webm",
+    ".wmv", ".asf", ".mpg", ".mpeg", ".mod", ".tod", ".mts", ".m2ts", ".m2t",
+    ".mp", ".mv",  # video delle Motion Photo dei Pixel
+}
+# File di servizio del Takeout e del sistema: ignorarli non fa perdere foto.
+SERVICE_EXTENSIONS = {".json", ".html"}
+SERVICE_NAMES = {"thumbs.db", "desktop.ini"}
 JSON_SUFFIXES = (".supplemental-metadata.json", ".json")
 
 # Suffisso aggiunto da Google Foto alle copie modificate di una foto, nella
@@ -106,6 +124,27 @@ MOTION_PHOTO_IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".heic", ".png")
 MOTION_PHOTO_VIDEO_EXTENSIONS = (".mp4", ".mov")
 
 
+# Google Takeout limita il nome del JSON a 51 caratteri, ".json" compreso: se
+# "<media>.supplemental-metadata" supera i 46, viene tagliato in quel punto.
+JSON_STEM_MAX = 46
+
+
+def _supplemental_json_names(name: str, num: str = "") -> list:
+    """Nomi di JSON "supplemental-metadata" per `name`, interi e accorciati.
+
+    La versione accorciata si genera solo se il taglio lascia intatto tutto
+    `name`: oltre, due media diversi potrebbero dare lo stesso nome di JSON.
+    Con un contatore "(n)" si provano sia il taglio che lo esclude dal limite
+    sia quello che lo conta.
+    """
+    full = name + ".supplemental-metadata"
+    names = [f"{full}{num}.json"]
+    for limit in dict.fromkeys((JSON_STEM_MAX, JSON_STEM_MAX - len(num))):
+        if len(name) < limit < len(full):
+            names.append(f"{full[:limit]}{num}.json")
+    return names
+
+
 def _json_candidates_for_name(name: str) -> list:
     """Genera i possibili nomi di JSON per un nome di file media (con estensione).
 
@@ -118,26 +157,26 @@ def _json_candidates_for_name(name: str) -> list:
     nome "originale" ricostruito da una foto "-modificata(1)", perché quel
     duplicato ha comunque un proprio JSON con lo stesso schema.
     """
-    candidates = [name + ".json", name + ".supplemental-metadata.json"]
+    candidates = [name + ".json", *_supplemental_json_names(name)]
     m = re.match(r"^(.*)(\(\d+\))(\.[^.]+)$", name)
     if m:
         base, num, ext = m.groups()
-        candidates.append(f"{base}{ext}.supplemental-metadata{num}.json")
+        candidates += _supplemental_json_names(base + ext, num)
         candidates.append(f"{base}{ext}{num}.json")
-        candidates.append(f"{base}{ext}{num}.supplemental-metadata.json")
+        candidates += _supplemental_json_names(base + ext + num)
         # Per foto senza un nome "da fotocamera" (importate, incollate, o
         # rinominate nell'interfaccia di Google Foto: es. "Parco Nord.jpg")
         # il JSON a volte perde del tutto l'estensione originale, pur
         # mantenendo il contatore del duplicato: "Parco Nord(1).jpg" ->
         # "Parco Nord.supplemental-metadata(1).json" (non "Parco
         # Nord.jpg.supplemental-metadata(1).json").
-        candidates.append(f"{base}.supplemental-metadata{num}.json")
+        candidates += _supplemental_json_names(base, num)
     else:
         base, ext = os.path.splitext(name)
         if ext:
             # Stesso fenomeno del caso sopra, ma senza contatore duplicato:
             # "download.jpg" -> "download.supplemental-metadata.json".
-            candidates.append(f"{base}.supplemental-metadata.json")
+            candidates += _supplemental_json_names(base)
     return candidates
 
 
@@ -243,8 +282,8 @@ def find_json_for_media(media_path: Path, dir_json_cache: dict, dir_sibling_cach
 
         if sibling_photo is not None:
             for search_dir in search_dirs:
-                for json_suffix in JSON_SUFFIXES:
-                    jp = search_dir / (sibling_photo.name + json_suffix)
+                for candidate in _json_candidates_for_name(sibling_photo.name):
+                    jp = search_dir / candidate
                     if jp.exists():
                         return jp
 
@@ -408,6 +447,9 @@ def run_exiftool(target: Path, exif_args: list):
             return True, f"[recuperato: estensione non corrispondeva al contenuto reale] {stderr}"
         stderr = retry.stderr.strip()
 
+    if target.suffix.lower() in RAW_EXTENSIONS:
+        return False, stderr
+
     strip_proc = subprocess.run(
         [exiftool_bin, "-m", "-all=", "-overwrite_original", str(target)],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -487,8 +529,11 @@ def build_dir_name_index(input_root: Path, should_stop=None) -> dict:
     return index
 
 
-def collect_media_files(input_root: Path, should_stop=None) -> list:
+def collect_media_files(input_root: Path, should_stop=None) -> tuple:
+    """Ritorna (file_media, file_ignorati): i secondi sono i file di formato
+    non riconosciuto, che non vengono copiati e vanno segnalati all'utente."""
     files = []
+    ignored = []
     for p in input_root.rglob("*"):
         if should_stop is not None and should_stop():
             break
@@ -499,9 +544,18 @@ def collect_media_files(input_root: Path, should_stop=None) -> list:
         # (anch'essi file binari "._...json", non testo) causando eccezioni.
         if p.name.startswith("._"):
             continue
-        if p.is_file() and p.suffix.lower() in MEDIA_EXTENSIONS:
+        if not p.is_file():
+            continue
+        suffix = p.suffix.lower()
+        if suffix in MEDIA_EXTENSIONS:
             files.append(p)
-    return files
+        elif not (
+            p.name.startswith(".")
+            or suffix in SERVICE_EXTENSIONS
+            or p.name.lower() in SERVICE_NAMES
+        ):
+            ignored.append(p)
+    return files, ignored
 
 
 def _file_hash(path: Path) -> str:
@@ -607,6 +661,8 @@ STRINGS = {
             "trovati: ne verrà copiato uno solo per ciascuno."
         ),
         "duplicates_log": "Elenco duplicati scartati: {path}",
+        "found_ignored": "ATTENZIONE: {n} file di formato non riconosciuto NON verranno copiati.",
+        "ignored_log": "Elenco file non copiati: {path}",
         "no_json": "[NO JSON] {name}",
         "exiftool_error": "[ERRORE exiftool] {name}: {err}",
         "exception": "[ECCEZIONE] {name}: {exc}",
@@ -630,6 +686,8 @@ STRINGS = {
             "multiple albums): only one copy of each will be kept."
         ),
         "duplicates_log": "Discarded duplicates list: {path}",
+        "found_ignored": "WARNING: {n} files in an unrecognized format will NOT be copied.",
+        "ignored_log": "List of files not copied: {path}",
         "no_json": "[NO JSON] {name}",
         "exiftool_error": "[exiftool ERROR] {name}: {err}",
         "exception": "[EXCEPTION] {name}: {exc}",
@@ -655,6 +713,7 @@ def _format_size(num_bytes: int) -> str:
 
 MATCH_LOG_COLUMNS = ("file_media", "file_json", "file_destinazione")
 DUPLICATES_LOG_COLUMNS = ("file_tenuto", "file_scartato")
+IGNORED_LOG_COLUMNS = ("file_non_copiato",)
 
 
 class Job:
@@ -676,6 +735,7 @@ class Job:
         self.missing_metadata = 0
         self.errors = 0
         self.duplicates_skipped = 0
+        self.ignored_files = 0
         self.dedup_checked = 0
         self.dedup_total_candidates = 0
         self.log_lines = []
@@ -703,6 +763,7 @@ class Job:
                 "missing_metadata": self.missing_metadata,
                 "errors": self.errors,
                 "duplicates_skipped": self.duplicates_skipped,
+                "ignored_files": self.ignored_files,
                 "dedup_checked": self.dedup_checked,
                 "dedup_total_candidates": self.dedup_total_candidates,
                 "error_message": self.error_message,
@@ -737,13 +798,25 @@ class Job:
             with open(duplicates_log_path, "w", encoding="utf-8", newline="") as df:
                 csv.writer(df).writerow(DUPLICATES_LOG_COLUMNS)
 
+            ignored_log_path = self.output_root / "non_copiati.csv"
+            with open(ignored_log_path, "w", encoding="utf-8", newline="") as inf:
+                csv.writer(inf).writerow(IGNORED_LOG_COLUMNS)
+
             should_stop = lambda: self.cancelled
 
             self.state = "scanning"
             self.log(self.t("scanning", path=self.input_root))
-            media_files = collect_media_files(self.input_root, should_stop=should_stop)
+            media_files, ignored = collect_media_files(self.input_root, should_stop=should_stop)
+            # Se l'output sta dentro l'input, i report dell'app non contano.
+            ignored = [p for p in ignored if not p.is_relative_to(self.output_root)]
+            self.ignored_files = len(ignored)
             self.total_raw = len(media_files)
             self.log(self.t("found_files", n=len(media_files)))
+            if ignored:
+                self.log(self.t("found_ignored", n=len(ignored)))
+                with open(ignored_log_path, "a", encoding="utf-8", newline="") as inf:
+                    csv.writer(inf).writerows([str(p)] for p in ignored)
+                self.log(self.t("ignored_log", path=ignored_log_path))
 
             # Una stessa foto/video che appartiene a più album di Google Foto
             # viene esportata da Google una volta per ogni album: stesso

@@ -100,8 +100,12 @@ i numeri.
 ## Cosa fa, nel dettaglio
 
 - Scansiona ricorsivamente una cartella Takeout estratta
-- Associa ogni file media (`jpg`, `jpeg`, `png`, `heic`, `mp4`, `mov`, `gif`)
-  al proprio JSON di metadati, con matching esatto e fallback sicuro su nomi
+- Riconosce i formati foto e video più comuni (`jpg`, `png`, `heic`, `webp`,
+  `avif`, `gif`, `tiff`, `bmp`, `mp4`, `mov`, `m4v`, `3gp`, `avi`, `mkv`...) e i
+  raw delle fotocamere (`dng`, `cr2`, `nef`, `arw`...)
+- Elenca in `non_copiati.csv` i file di formato non riconosciuto, che non
+  vengono copiati, e lo segnala nel riepilogo
+- Associa ogni file media al proprio JSON di metadati, con matching esatto e fallback sicuro su nomi
   troncati o pattern `(n)` spostati, riconoscendo anche le foto modificate
   nell'app Google Foto in più lingue (`-modificata`, `-edited`, ecc.)
 - Scrive data scatto, coordinate GPS e descrizione nei metadati reali del
@@ -212,15 +216,16 @@ prima di arrendersi:
 
 Se dopo tutto questo un file risulta ancora in errore, il dettaglio esatto è
 scritto in `errors.log` nella cartella di output. Il caso più comune non
-risolvibile è un file con estensione immagine ma contenuto in un formato che
-`exiftool` non sa scrivere (es. un vero BMP salvato con estensione `.jpg`):
+risolvibile è un file in un formato che
+`exiftool` non sa scrivere (es. `avi`, `mkv`, `wmv`, `bmp`):
 in quel caso il file viene comunque copiato correttamente, semplicemente non
 sarà possibile aggiornarne i metadati interni.
 
 **Un file scompare o non viene copiato?**
-Non dovrebbe succedere: ogni file trovato nella cartella di input viene
-sempre copiato in output, indipendentemente dal fatto che i suoi metadati
-si riescano a scrivere o meno. Se un conteggio "Processati" risulta inferiore
+Ogni foto o video di formato riconosciuto viene copiato in output (una sola
+volta se è un duplicato identico), indipendentemente dal fatto che i suoi
+metadati si riescano a scrivere o meno. I file di formato non riconosciuto non
+vengono copiati: il riepilogo lo segnala e l'elenco è in `non_copiati.csv`. Se un conteggio "Processati" risulta inferiore
 al "Totale", significa che per quel file è stato sollevato un errore
 imprevisto (categoria `EXCEPTION` in `errors.log`) prima ancora di
 raggiungere la fase di copia — apri una

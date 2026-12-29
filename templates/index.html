@@ -562,6 +562,7 @@ const I18N = {
     errorAlert: "Errore: ",
     pickFolderError: "Impossibile aprire il selettore di cartelle: ",
     pickFolderUnavailable: "Il selettore nativo è disponibile solo nell'app desktop.",
+    summaryIgnored: "Attenzione: {n} file di formato non riconosciuto non sono stati copiati (elenco in non_copiati.csv nella cartella di output). Controllali prima di eliminare il Takeout originale.",
     summaryDuplicates: "{n} file erano duplicati identici della stessa foto/video presenti in più album di Google Foto: ne è stata copiata una sola copia (dettagli in duplicati.csv nella cartella di output).",
     summaryMissing: "{n} file non avevano un JSON di metadati esportato da Google (normale, non un errore): copiati comunque, senza data/GPS aggiornati.",
     summaryErrors: "{n} file hanno avuto un problema nella scrittura dei metadati che non è stato possibile recuperare automaticamente: dettagli in errors.log nella cartella di output.",
@@ -601,6 +602,7 @@ const I18N = {
     errorAlert: "Error: ",
     pickFolderError: "Could not open the folder picker: ",
     pickFolderUnavailable: "The native picker is only available in the desktop app.",
+    summaryIgnored: "Warning: {n} file{s} with an unrecognized format, not copied (listed in non_copiati.csv in the output folder). Check before deleting the original Takeout.",
     summaryDuplicates: "{n} file{s} were identical duplicates of the same photo/video present in multiple Google Photos albums: only one copy was kept (details in duplicati.csv in the output folder).",
     summaryMissing: "{n} file{s} had no metadata JSON exported by Google (normal, not an error): copied anyway, without updated date/GPS.",
     summaryErrors: "{n} file{s} had a metadata-writing problem that couldn't be recovered automatically: details in errors.log in the output folder.",
@@ -776,7 +778,7 @@ function pollStatus(jobId) {
           alert(T.errorAlert + data.error_message);
         }
         if (data.state === 'done') {
-          showSummaryNote(data.missing_metadata, data.errors, data.duplicates_skipped);
+          showSummaryNote(data.missing_metadata, data.errors, data.duplicates_skipped, data.ignored_files);
         }
         if (data.state === 'cancelled') {
           const note = document.getElementById('summaryNote');
@@ -787,13 +789,16 @@ function pollStatus(jobId) {
     });
 }
 
-function showSummaryNote(missingCount, errorsCount, duplicatesCount) {
+function showSummaryNote(missingCount, errorsCount, duplicatesCount, ignoredCount) {
   const note = document.getElementById('summaryNote');
-  if (!missingCount && !errorsCount && !duplicatesCount) {
+  if (!missingCount && !errorsCount && !duplicatesCount && !ignoredCount) {
     note.style.display = 'none';
     return;
   }
   let html = '';
+  if (ignoredCount) {
+    html += '<div style="margin-bottom:4px"><strong>' + T.summaryIgnored.replace('{n}', ignoredCount).replace('{s}', ignoredCount === 1 ? '' : 's') + '</strong></div>';
+  }
   if (duplicatesCount) {
     html += '<div>' + T.summaryDuplicates.replace('{n}', duplicatesCount).replace('{s}', duplicatesCount === 1 ? '' : 's') + '</div>';
   }
