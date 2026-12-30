@@ -9,7 +9,7 @@ import os
 from setuptools import setup
 
 APP = ["launcher.py"]
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 
 
 def collect_tree(src_root):
