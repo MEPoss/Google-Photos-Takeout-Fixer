@@ -19,7 +19,7 @@ apt-get install -y --no-install-recommends \
 #        creato qui incorpora già gli shebang corretti per dopo l'installazione. ---
 rm -rf "$INSTALL_PREFIX"
 mkdir -p "$INSTALL_PREFIX"
-cp "$REPO_DIR"/app.py "$REPO_DIR"/core.py "$REPO_DIR"/launcher.py "$REPO_DIR"/updates.py "$INSTALL_PREFIX"/
+cp "$REPO_DIR"/app.py "$REPO_DIR"/core.py "$REPO_DIR"/launcher.py "$REPO_DIR"/updates.py "$REPO_DIR"/mac_settings.py "$INSTALL_PREFIX"/
 cp -r "$REPO_DIR"/templates "$INSTALL_PREFIX"/templates
 cp -r "$REPO_DIR"/vendor "$INSTALL_PREFIX"/vendor
 chmod +x "$INSTALL_PREFIX"/vendor/exiftool/exiftool

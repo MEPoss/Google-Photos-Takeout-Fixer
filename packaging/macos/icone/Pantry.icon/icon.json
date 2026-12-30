@@ -1,0 +1,173 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.36,0.36,0.38,1",
+      "srgb:0.22,0.22,0.24,1"
+    ]
+  },
+  "groups": [
+    {
+      "name": "spunta",
+      "layers": [
+        {
+          "fill": "none",
+          "glass": true,
+          "image-name": "spunta.svg",
+          "name": "spunta"
+        }
+      ],
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.15
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "name": "stella",
+      "layers": [
+        {
+          "fill": "none",
+          "glass": true,
+          "image-name": "stella.svg",
+          "name": "stella"
+        }
+      ],
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "name": "bacchetta",
+      "layers": [
+        {
+          "fill": "none",
+          "glass": true,
+          "image-name": "manico.svg",
+          "name": "manico"
+        },
+        {
+          "fill": "none",
+          "glass": true,
+          "image-name": "asta.svg",
+          "name": "asta"
+        }
+      ],
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.6
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "name": "monti",
+      "layers": [
+        {
+          "fill": "none",
+          "glass": true,
+          "image-name": "monte-sx.svg",
+          "name": "monte-sx"
+        },
+        {
+          "fill": "none",
+          "glass": true,
+          "image-name": "monte-dx.svg",
+          "name": "monte-dx"
+        }
+      ],
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.35
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "name": "foto",
+      "layers": [
+        {
+          "fill": "none",
+          "glass": true,
+          "image-name": "foto.svg",
+          "name": "foto"
+        }
+      ],
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.4
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "name": "dietro",
+      "layers": [
+        {
+          "fill": "none",
+          "glass": true,
+          "image-name": "dietro-dx.svg",
+          "name": "dietro-dx"
+        },
+        {
+          "fill": "none",
+          "glass": true,
+          "image-name": "dietro-sx.svg",
+          "name": "dietro-sx"
+        }
+      ],
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.3
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.2
+      }
+    },
+    {
+      "name": "foglio",
+      "layers": [
+        {
+          "fill": "none",
+          "glass": true,
+          "image-name": "foglio.svg",
+          "name": "foglio"
+        }
+      ],
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

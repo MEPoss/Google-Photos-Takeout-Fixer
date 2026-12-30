@@ -9,7 +9,7 @@ import os
 from setuptools import setup
 
 APP = ["launcher.py"]
-VERSION = "1.3.1"
+VERSION = "1.4.0"
 
 
 def collect_tree(src_root):
@@ -33,7 +33,7 @@ OPTIONS = {
         "flask", "jinja2", "werkzeug", "markupsafe", "click", "itsdangerous", "blinker",
         "timezonefinder", "timezonefinder_data", "tzdata", "numpy", "h3", "cffi",
     ],
-    "includes": ["webview", "objc", "Foundation", "AppKit", "WebKit", "Quartz", "PyObjCTools", "core", "app", "updates"],
+    "includes": ["webview", "objc", "Foundation", "AppKit", "WebKit", "Quartz", "PyObjCTools", "core", "app", "updates", "mac_settings"],
     "iconfile": "AppIcon.icns",
     "plist": {
         "CFBundleName": "Google Photos Takeout Fixer",
@@ -49,7 +49,7 @@ OPTIONS = {
         "SUFeedURL": "https://github.com/MEPoss/Google-Photos-Takeout-Fixer/releases/latest/download/appcast.xml",
         "SUPublicEDKey": "9TmZix57c22sHMTlkU2xa4VOW+asxfFhnUs3SM4X2P4=",
         "SUEnableAutomaticChecks": True,
-        "SUAllowsAutomaticUpdates": False,
+        "SUAllowsAutomaticUpdates": True,
         "SUVerifyUpdateBeforeExtraction": True,
     },
 }

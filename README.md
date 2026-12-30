@@ -125,7 +125,8 @@ i numeri.
 
 - **macOS**: dalla 1.3.0 l'app controlla da sola se c'è una versione nuova e
   chiede prima di installarla. Puoi controllare a mano dal menu dell'app,
-  **"Cerca aggiornamenti…"**. Dalla 1.2.9 o precedenti serve scaricare la
+  **"Cerca aggiornamenti…"**, e dalla 1.4.0 scegliere in **Impostazioni** (⌘,)
+  di farli installare da soli. Dalla 1.2.9 o precedenti serve scaricare la
   1.3.0 a mano, una volta sola. Il controllo legge un file dalle release di
   questo repository: foto e metadati non lasciano mai il Mac
 - **Debian/derivate**: scarica il nuovo `.deb` dalla pagina delle release
@@ -201,6 +202,8 @@ sudo packaging/debian/build.sh 1.0.0
 - [`templates/index.html`](templates/index.html): interfaccia (IT/EN)
 - [`updates.py`](updates.py): aggiornamenti su macOS con
   [Sparkle](https://sparkle-project.org)
+- [`mac_settings.py`](mac_settings.py): apre la finestra Impostazioni su macOS,
+  scritta in Swift in [`packaging/macos/settings`](packaging/macos/settings)
 - [`packaging/macos`](packaging/macos): build, annuncio delle versioni e
   Sparkle 2.11.1 (solo Apple Silicon)
 - [`setup.py`](setup.py): build `.app` macOS con `py2app`

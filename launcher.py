@@ -9,6 +9,7 @@ import threading
 
 import webview
 
+import mac_settings
 import updates
 from app import app as flask_app, busy
 
@@ -64,14 +65,26 @@ def main():
         js_api=api,
     )
     window.events.shown += lambda: _hide_title_text(window)
-    menu = []
+    items = []
+    if mac_settings.available():
+        from PyObjCTools import AppHelper
+        from webview.menu import MenuAction
+
+        title = updates.text("settings")
+        items.append(MenuAction(title, mac_settings.show))
+        window.events.shown += lambda: AppHelper.callAfter(mac_settings.start, title)
     if updates.available():
         from PyObjCTools import AppHelper
-        from webview.menu import Menu, MenuAction
+        from webview.menu import MenuAction
+
+        items.append(MenuAction(updates.text("menu"), updates.check))
+        window.events.shown += lambda: AppHelper.callAfter(updates.start, busy)
+    menu = []
+    if items:
+        from webview.menu import Menu
 
         # "__app__" è il menu con il nome dell'app.
-        menu = [Menu("__app__", [MenuAction(updates.text("menu"), updates.check)])]
-        window.events.shown += lambda: AppHelper.callAfter(updates.start, busy)
+        menu = [Menu("__app__", items)]
     webview.start(menu=menu)
 
 

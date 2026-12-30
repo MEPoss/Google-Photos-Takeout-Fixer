@@ -7,12 +7,15 @@ Su Linux, o avviando da sorgente, non fa niente.
 
 import sys
 
+import mac_settings
+
 _busy = lambda: False
 _controller = None
 _delegate = None
 
 TEXTS = {
     "it": {
+        "settings": "Impostazioni…",
         "menu": "Cerca aggiornamenti…",
         "wait_title": "L'aggiornamento parte a fine elaborazione",
         "wait_body": "Puoi lasciare lavorare l'app: ti chiede lei quando riavviare.",
@@ -22,6 +25,7 @@ TEXTS = {
         "later": "Alla chiusura",
     },
     "en": {
+        "settings": "Settings…",
         "menu": "Check for Updates…",
         "wait_title": "The update will start when processing finishes",
         "wait_body": "You can leave the app working: it will ask you when to relaunch.",
@@ -67,6 +71,7 @@ def start(busy):
     _controller = objc.lookUpClass(
         "SPUStandardUpdaterController"
     ).alloc().initWithStartingUpdater_updaterDelegate_userDriverDelegate_(True, _delegate, None)
+    mac_settings.connect(_controller)
 
 
 def check():
@@ -95,6 +100,12 @@ def _make_delegate(objc):
     class TakeoutFixerUpdaterDelegate(
         AppKit.NSObject, protocols=[objc.protocolNamed("SPUUpdaterDelegate")]
     ):
+        def updater_didFindValidUpdate_(self, updater, item):
+            mac_settings.set_update(item.displayVersionString())
+
+        def updaterDidNotFindUpdate_(self, updater):
+            mac_settings.set_update(None)
+
         def updater_shouldPostponeRelaunchForUpdate_untilInvokingBlock_(self, updater, item, relaunch):
             """Mai chiudere l'app a metà di un'elaborazione."""
             if not _busy():
