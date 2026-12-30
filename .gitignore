@@ -8,3 +8,4 @@ dmg_staging/
 AppIcon.iconset/
 *.log
 .DS_Store
+appcast.xml

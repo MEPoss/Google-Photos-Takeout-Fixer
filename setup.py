@@ -1,8 +1,7 @@
 """
 Build standalone .app bundle with py2app.
 
-Uso:
-    .venv/bin/python3 setup.py py2app
+Uso: packaging/macos/build.sh, che dopo py2app aggiunge Sparkle e crea il DMG.
 """
 
 import os
@@ -10,6 +9,7 @@ import os
 from setuptools import setup
 
 APP = ["launcher.py"]
+VERSION = "1.3.0"
 
 
 def collect_tree(src_root):
@@ -33,16 +33,24 @@ OPTIONS = {
         "flask", "jinja2", "werkzeug", "markupsafe", "click", "itsdangerous", "blinker",
         "timezonefinder", "timezonefinder_data", "tzdata", "numpy", "h3", "cffi",
     ],
-    "includes": ["webview", "objc", "Foundation", "AppKit", "WebKit", "Quartz", "PyObjCTools", "core", "app"],
+    "includes": ["webview", "objc", "Foundation", "AppKit", "WebKit", "Quartz", "PyObjCTools", "core", "app", "updates"],
     "iconfile": "AppIcon.icns",
     "plist": {
         "CFBundleName": "Google Photos Takeout Fixer",
         "CFBundleDisplayName": "Google Photos Takeout Fixer",
         "CFBundleIdentifier": "com.ugopossenti.googlephotostakeoutfixer",
-        "CFBundleVersion": "1.2.9",
-        "CFBundleShortVersionString": "1.2.9",
-        "LSMinimumSystemVersion": "11.0",
+        "CFBundleVersion": VERSION,
+        "CFBundleShortVersionString": VERSION,
+        "LSMinimumSystemVersion": "12.0",
         "NSHighResolutionCapable": True,
+        # Le finestre di Sparkle seguono le lingue dichiarate qui.
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleLocalizations": ["en", "it"],
+        "SUFeedURL": "https://github.com/MEPoss/Google-Photos-Takeout-Fixer/releases/latest/download/appcast.xml",
+        "SUPublicEDKey": "9TmZix57c22sHMTlkU2xa4VOW+asxfFhnUs3SM4X2P4=",
+        "SUEnableAutomaticChecks": True,
+        "SUAllowsAutomaticUpdates": False,
+        "SUVerifyUpdateBeforeExtraction": True,
     },
 }
 

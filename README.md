@@ -121,9 +121,18 @@ i numeri.
 - Mostra un riepilogo live nell'interfaccia (processati, mancanti, errori),
   in italiano o inglese in base alla lingua di sistema
 
+## Aggiornamenti
+
+- **macOS**: dalla 1.3.0 l'app controlla da sola se c'è una versione nuova e
+  chiede prima di installarla. Puoi controllare a mano dal menu dell'app,
+  **"Cerca aggiornamenti…"**. Dalla 1.2.9 o precedenti serve scaricare la
+  1.3.0 a mano, una volta sola. Il controllo legge un file dalle release di
+  questo repository: foto e metadati non lasciano mai il Mac
+- **Debian/derivate**: scarica il nuovo `.deb` dalla pagina delle release
+
 ## Requisiti
 
-- macOS 11+ **oppure** Debian 12 (Bookworm) e derivate
+- macOS 12+ con chip Apple (fino alla 1.2.9: macOS 11+) **oppure** Debian 12 (Bookworm) e derivate
 - Se buildi da sorgente: Python 3.10+
 - `exiftool`, incluso nella cartella `vendor/exiftool` (versione standalone
   Perl, nessuna dipendenza da Homebrew/apt); se assente, viene usato quello
@@ -154,12 +163,21 @@ Per vedere l'eventuale errore in chiaro, avvia il binario direttamente:
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/pip install pywebview pyobjc-core pyobjc-framework-Cocoa pyobjc-framework-WebKit py2app
-.venv/bin/python3 setup.py py2app
+packaging/macos/build.sh
 ```
 
-L'app congelata finisce in `dist/Google Photos Takeout Fixer.app`, completa di
+L'app congelata finisce in `dist/Google Photos Takeout Fixer.app`, con il DMG
+accanto a questo file, completa di
 Python, dipendenze ed `exiftool` bundlati: non richiede nulla installato sul
 Mac di destinazione.
+
+### Release per macOS
+
+1. Aumenta `VERSION` in [`setup.py`](setup.py) ed esegui `packaging/macos/build.sh`
+2. Scrivi le note in un file ed esegui `packaging/macos/appcast.sh note.md`:
+   firma il DMG e crea `appcast.xml` (serve la chiave privata)
+3. Allega alla release **sia** il DMG **sia** `appcast.xml`: senza il secondo
+   le app installate non vedono la versione nuova
 
 ### Build del pacchetto Debian
 
@@ -181,6 +199,10 @@ sudo packaging/debian/build.sh 1.0.0
 - [`launcher.py`](launcher.py): avvio come app nativa via `pywebview`
   (Cocoa su macOS, GTK/WebKit2 su Linux)
 - [`templates/index.html`](templates/index.html): interfaccia (IT/EN)
+- [`updates.py`](updates.py): aggiornamenti su macOS con
+  [Sparkle](https://sparkle-project.org)
+- [`packaging/macos`](packaging/macos): build, annuncio delle versioni e
+  Sparkle 2.11.1 (solo Apple Silicon)
 - [`setup.py`](setup.py): build `.app` macOS con `py2app`
 - [`packaging/debian`](packaging/debian): script e file per il pacchetto `.deb`
 - [`vendor/exiftool`](vendor/exiftool): distribuzione standalone di ExifTool

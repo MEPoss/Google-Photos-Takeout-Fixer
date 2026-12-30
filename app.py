@@ -42,6 +42,11 @@ API_ERRORS = {
 }
 
 
+def busy():
+    """Vero se c'è un'elaborazione in corso: non è il momento di riavviare."""
+    return any(job.state in ("pending", "scanning", "running") for job in list(JOBS.values()))
+
+
 def _lang(data=None):
     lang = (data or {}).get("lang") if data else request.args.get("lang")
     return lang if lang in API_ERRORS else "it"

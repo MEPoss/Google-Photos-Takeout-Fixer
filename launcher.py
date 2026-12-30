@@ -9,7 +9,8 @@ import threading
 
 import webview
 
-from app import app as flask_app
+import updates
+from app import app as flask_app, busy
 
 
 def run_flask():
@@ -63,7 +64,15 @@ def main():
         js_api=api,
     )
     window.events.shown += lambda: _hide_title_text(window)
-    webview.start()
+    menu = []
+    if updates.available():
+        from PyObjCTools import AppHelper
+        from webview.menu import Menu, MenuAction
+
+        # "__app__" è il menu con il nome dell'app.
+        menu = [Menu("__app__", [MenuAction(updates.text("menu"), updates.check)])]
+        window.events.shown += lambda: AppHelper.callAfter(updates.start, busy)
+    webview.start(menu=menu)
 
 
 if __name__ == "__main__":
