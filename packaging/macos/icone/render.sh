@@ -5,8 +5,11 @@ set -e
 cd "$(dirname "$0")"
 ICTOOL="/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool"
 TMP=$(mktemp -d)
+# The other styles of Settings › Appearance; tinted is made by IconKeeper from the clear ones.
 for icon in *.icon; do
-  "$ICTOOL" "$icon" --export-image --output-file "$TMP/${icon%.icon}.png" --platform macOS --rendition Default --width 824 --height 824 --scale 1 >/dev/null
+  for style in Default: Dark:-dark ClearLight:-clear-light ClearDark:-clear-dark; do
+    "$ICTOOL" "$icon" --export-image --output-file "$TMP/${icon%.icon}${style#*:}.png" --platform macOS --rendition "${style%%:*}" --width 824 --height 824 --scale 1 >/dev/null
+  done
 done
 swift - "$TMP" png <<'SWIFT'
 import AppKit
@@ -24,6 +27,14 @@ for file in try! FileManager.default.contentsOfDirectory(atPath: from) where fil
     shadow.set()
     NSImage(contentsOfFile: "\(from)/\(file)")!.draw(in: NSRect(x: 50, y: 50, width: 412, height: 412))
     context.flushGraphics()
-    try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "\(to)/icon-\(file)"))
+    let name = "\(to)/icon-" + file.dropLast(4)
+    if ["-dark", "-clear-light"].contains(where: name.hasSuffix) {
+        // HEIC: a tenth of the weight.
+        let heic = CGImageDestinationCreateWithURL(URL(fileURLWithPath: name + ".heic") as CFURL, "public.heic" as CFString, 1, nil)!
+        CGImageDestinationAddImage(heic, rep.cgImage!, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+        precondition(CGImageDestinationFinalize(heic))
+    } else {
+        try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: name + ".png"))
+    }
 }
 SWIFT

@@ -7,7 +7,7 @@ import SwiftUI
 private let italian = Locale.preferredLanguages.first?.lowercased().hasPrefix("it") ?? false
 private func L(_ it: String, _ en: String) -> String { italian ? it : en }
 
-/// L'icona nel Dock. Le alternative citano altre app dello stesso autore: i sorgenti stanno in ../icone.
+/// L'icona dell'app. Le alternative citano altre app dello stesso autore: i sorgenti stanno in ../icone.
 private enum AppIcon: String, CaseIterable, Identifiable {
     case standard = "Takeout Fixer", meda = "Meda", skydeck = "Skydeck", pathfinder = "Pathfinder",
          pantry = "Pantry", lexiGlass = "Lexi Glass"
@@ -23,11 +23,12 @@ private enum AppIcon: String, CaseIterable, Identifiable {
     var image: NSImage {
         if self != .standard, let url = Bundle.main.url(forResource: "icon-\(rawValue)", withExtension: "png"),
            let image = NSImage(contentsOf: url) { return image }
-        return NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)
+        // Non da NSWorkspace, che dà l'icona scelta una volta scritta sul file.
+        return Bundle.main.image(forResource: "AppIcon") ?? NSApp.applicationIconImage
     }
 
-    /// Vale finché l'app è aperta: cambiare il file sul disco ne romperebbe la firma.
-    func apply() { NSApp.applicationIconImage = self == .standard ? nil : image }
+    /// Nel Dock, nel Finder e ovunque compaia l'app.
+    @MainActor func apply() { IconKeeper.shared.use(self == .standard ? nil : rawValue) }
 }
 
 /// Ponte verso Sparkle, che è caricato da Python: si legge e si scrive per nome.
@@ -171,7 +172,7 @@ private struct SettingsView: View {
             } header: {
                 Text(L("Icona", "Icon"))
             } footer: {
-                Text(L("Si vede nel Dock mentre l’app è aperta.", "Shown in the Dock while the app is open."))
+                Text(L("Si vede nel Dock, nel Finder e in Spotlight.", "Shown in the Dock, the Finder and Spotlight."))
             }
             Section {
                 Toggle(L("Cerca aggiornamenti automaticamente", "Check for updates automatically"),
@@ -244,7 +245,7 @@ private struct SettingsView: View {
 @objc(TakeoutSettings) final class TakeoutSettings: NSObject {
     private static var window: NSWindow?
 
-    @objc static func applyIcon() { if AppIcon.chosen != .standard { AppIcon.chosen.apply() } }
+    @MainActor @objc static func applyIcon() { AppIcon.chosen.apply() }
     @objc static func connect(_ controller: NSObject) { Updates.shared.connect(controller) }
     @objc static func setAvailable(_ version: String?) { Updates.shared.available = version }
 
